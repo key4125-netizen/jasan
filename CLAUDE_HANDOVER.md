@@ -32,6 +32,165 @@
 
 ---
 
+## 🔧 종목 마스터 Diff Gate — EXCHANGE_COUNT 「세는 대상」 교체 (A안) (2026-11-30 · **가장 최신**)
+
+> **이 섹션이 현재 가장 최신이다.** 아래 v282 섹션에 적힌 「가장 최신」은 2026-10-08 당시의 기록이다.
+> **Production 버전은 여전히 v282**다(`ef28e41` · tag `v282`). 이번 변경은 **앱 런타임 파일 0건**이라
+> 버전 marker를 올리지 않았고 사용자 화면도 바뀌지 않는다.
+>
+> **push된 커밋 2개** (origin/main = `afe8332`, 직전 `4250566`):
+> - `937f16d` `fix(ticker-master): EXCHANGE_COUNT가 Benchmark를 바꾸는 이동만 세게 한다 (A안)`
+>   — `scripts/ticker-master-diff-gate.js` · `test/ticker-master-diff-gate.test.js` ·
+>   `docs/MASTER_POLICY_REQUIREMENTS_CHECKLIST.md` (3 files · +193/−9)
+> - `afe8332` `test(core-stocks-live): 10분 경계 단정을 「10분 이내 정상」 검증으로 바꾼다`
+>   — `test/core-stocks-live.test.js` 1개 (+7/−4) · **A안과 완전히 분리된 별도 커밋**
+>
+> **SoT**: `docs/MASTER_POLICY_REQUIREMENTS_CHECKLIST.md` **§48-1-1 신설**(§48-1 원문 삭제 0줄 · 완전 보존).
+
+### 왜 고쳤는가 — 종목 마스터 자동 갱신이 2026-11-01부터 멈춰 있었다
+
+`update-ticker-master.yml`(cron `0 0 1 * *`)이 두 번 연속 Diff Gate STOP으로 끝났고,
+`data/ticker-master.json`은 `112911d`(2026-10-01 · 16,724건)에 고정돼 있었다.
+
+| 실행 | auditId | 거래소 변경 | 국내 이동 | 펀드형 판정 | 핵심 종목 | 결과 |
+|---|---|---|---|---|---|---|
+| 2026-11-01 정기 | (감사 기록 참조) | 13 | 0 | 0 | 0 | STOP (EXCHANGE_COUNT) |
+| 2026-11-30 재실행 | `TMG-20261130T120008Z-008f33` | 17 | 0 | 0 | 0 | STOP (EXCHANGE_COUNT) |
+
+두 번 다 **전부 미국 종목의 거래소 간 이동**이었다(2026-11-30 17건: CECO/IBOC/TCBI NASDAQ→AMEX ·
+CFR, CFR/B, DDS, DDT, ET, ET/I, OBK, SUN, SUNC, USAC NYSE→AMEX · GM, HLT, LUMN, NXDR NYSE→NASDAQ).
+
+**핵심 사실**: `js/09`의 `RISK_BENCHMARK_BY_LISTING_EXCHANGE`는 `KOSPI` · `KOSDAQ` **두 키뿐**이라
+미국 ↔ 미국 이동은 Benchmark가 `null → null`이다. `RISK_US_EXPOSURE_MARKET_INDEX = SP500`은
+상장 거래소와 무관하게 적용된다. 즉 **Risk 계산에 영향이 0**인 변경만으로 STOP이 났다.
+`scripts/ticker-master-diff-gate.js`의 `DOMESTIC_EXCHANGES` 선언부 주석도 이미 "미국 거래소 간
+이동은 어차피 UNRESOLVED라 계산에 영향이 없다 - 세어서 기록만 한다"고 적어 두었는데, 임계값만
+전체 건수(`exchangeChangedCount`)를 보고 있어 그 설명과 어긋나 있었다.
+
+**자기고착(중요)**: Gate의 비교 기준은 **저장소에 커밋된 마스터 파일**이다. STOP이면 파일이
+교체되지 않으므로 다음 실행의 누적 diff는 더 커진다(13 → 17). 사람이 수동 커밋하지 않는 한
+**영구히 멈춘다**. 이것이 2026-11-01 이후 갱신 중단의 원인이다.
+
+### A안 (PM 결정 2026-11-30) — 확정 정책
+
+`EXCHANGE_COUNT` 임계값(10건)은 **Risk Benchmark 키가 실제로 바뀌는 거래소 이동만** 센다.
+**임계값 숫자는 바꾸지 않았다 — 세는 대상만 좁혔다.**
+
+| 이동 유형 | Benchmark 키 변화 | EXCHANGE_COUNT 집계 | 전체 건수 기록 |
+|---|---|---|---|
+| KOSPI ↔ KOSDAQ | KOSPI ↔ KOSDAQ | **센다** | 센다 |
+| 국내 → 해외 (KOSPI → NASDAQ) | KOSPI → UNRESOLVED | **센다** | 센다 |
+| 해외 → 국내 (NASDAQ → KOSDAQ) | UNRESOLVED → KOSDAQ | **센다** | 센다 |
+| 미국 거래소 간 (NASDAQ ↔ NYSE ↔ AMEX) | UNRESOLVED → UNRESOLVED | 세지 않는다 | 센다 |
+
+### 구현 (`scripts/ticker-master-diff-gate.js`)
+
+- `computeDiff`: `benchmarkAffectingExchangeMoves` 배열 신설 — `before !== after`일 때만 수집한다.
+  `domesticExchangeMoves`는 그 안에서 국내가 한쪽에 있는 건만 담는 **부분집합**이 됐다.
+- 반환값에 `benchmarkAffectingExchangeMoveCount` 추가. **`exchangeChangedCount`(전체)는 그대로 둔다.**
+- `samples`에 `benchmarkAffectingExchangeMoves` 추가 — 전체 `exchangeChanged`와 **둘 다** 남긴다.
+- `evaluateThresholds`의 `EXCHANGE_COUNT`가 그 수치를 본다. `detail` 문구에 전체 건수를 병기한다:
+  `Benchmark가 바뀌는 거래소 변경 N >= 10 (전체 거래소 변경 M건)`.
+- 감사 기록 `diff`에 `benchmarkAffectingExchangeMoves` 추가 · 콘솔 요약 2행에 두 수치 병기.
+- **`THRESHOLDS` 6개 숫자 불변**(신규 1000 · 삭제 500 · 거래소 10 · 이름 1000 · 신규/삭제 5% · 이름 10%).
+  **무조건 STOP 3종 불변**(국내 KOSPI↔KOSDAQ 이동 · 핵심 종목 영향 · 펀드형 판정 뒤집힘).
+- **강제 통과 플래그는 만들지 않았다**(§48-1 유지). 재실행은 `workflow_dispatch`뿐이다.
+
+### ⚠️ EXCHANGE_COUNT는 오늘 기준 DOMESTIC_EXCHANGE_MOVE의 부분집합이다 — 독립 STOP 사유 불가
+
+**반드시 알고 있어야 하는 결과다.** Benchmark 매핑에 `KOSPI` · `KOSDAQ` 두 키만 있으므로
+「Benchmark 키가 바뀌는 이동」 집합은 「국내 시장이 한쪽에 있는 이동」 집합과 **동일**하다.
+`DOMESTIC_EXCHANGE_MOVE`는 1건이라도 STOP이므로 `EXCHANGE_COUNT`(10건)가 먼저 걸리는 일은
+발생하지 않는다 — **오늘 기준으로는 중복 조건이며 독립적인 STOP 사유가 될 수 없다.**
+
+조건을 제거하지 않고 남긴 이유: `RISK_BENCHMARK_BY_LISTING_EXCHANGE`에 키가 추가되면
+(예: 해외 거래소별 지수 매핑 도입) 다시 독립적으로 동작한다. 테스트
+「A안. 기록 - EXCHANGE_COUNT는 오늘 기준 DOMESTIC_EXCHANGE_MOVE의 부분집합이다(독립 STOP 사유 불가)」가
+이 사실을 고정하므로, 매핑에 키가 추가되면 **그 테스트가 깨지면서** 조건이 다시 독립 동작하게
+됐음을 알려 준다. SoT §48-1-1에도 같은 내용이 적혀 있다.
+
+### 조기 경보 — NO-ACTION (PM 결정 2026-11-30)
+
+A안으로 「전체 거래소 변경 건수가 급증하면 공급자 데이터 이상을 의심한다」는 조기 경보 역할이
+임계값에서 빠지고 **기록으로만** 남는다. 이에 대해 PM은 **별도 조기 경보 임계값을 추가하지 않는다**고
+결정했다(**NO-ACTION**). `exchangeChangedCount`(전체 건수)는 감사 기록 · `samples` ·
+`EXCHANGE_COUNT` detail 문구 · 콘솔 요약에 그대로 유지한다. 나중에 경보를 넣고 싶다면
+**새 정책**이므로 PM 결정을 다시 받아야 한다.
+
+### 테스트 (`test/ticker-master-diff-gate.test.js` · 11건 → 15건)
+
+신규 4건:
+1. `A안. 미국 거래소 간 이동은 몇 건이든 EXCHANGE_COUNT에 걸리지 않는다(실측 17건 재현)`
+   — 2026-11-30 실측과 같은 3유형 17건 → `exchangeChangedCount=17` ·
+   `benchmarkAffectingExchangeMoveCount=0` · `decision=APPLY`.
+2. `A안. 국내 시장이 한쪽에 있는 이동은 그대로 센다` — KOSPI→KOSDAQ · KOSPI→NASDAQ · NASDAQ→KOSDAQ 3유형.
+3. `A안. 전체 건수와 임계값 대상 건수를 둘 다 기록한다(사람이 대조할 수 있게)` — samples 양쪽 · detail 문구.
+4. `A안. 기록 - EXCHANGE_COUNT는 오늘 기준 DOMESTIC_EXCHANGE_MOVE의 부분집합이다(독립 STOP 사유 불가)`
+   — 매핑 키 2개 고정 · 둘이 항상 함께 걸림 · 집합 동일성.
+
+기존 1건 기대값 교체 — `절대 건수 임계값 - 신규 1000 · 삭제 500 · 거래소 10 · 이름 1000`:
+미국 간 이동 10건 → STOP / 9건 → APPLY 라는 전제가 A안으로 무효가 됐다. **PM 후속 지시**에 따라
+전체 `decision`이 아니라 **`EXCHANGE_COUNT` 개별 `check`의 `hit` 값**을 9건 · 10건 각각 직접
+단정하도록 바꿨다(`exCheck` 헬퍼 · `deepStrictEqual({hit, counted, total})`).
+`decision`으로 검증하면 `DOMESTIC_EXCHANGE_MOVE`가 함께 걸려 **9건에서도 STOP**이므로
+이 임계값의 경계를 검증할 수 없다 — 이 점이 PM 지시의 핵심이었다.
+assertion 삭제 · 조건 완화 · skip · timeout 확대는 없다.
+
+### 검증 결과 (A안 커밋 시점)
+
+- `node --test test/ticker-master-diff-gate.test.js` → **15/15 PASS**
+- `npm test` → **1131/1131 PASS** (v282 1127 → A안 4건 추가)
+- `npx eslint .` → exit 0 · 0 problems
+- `npm run data-guard` → PASS (stage 3개 · 추적 347개 · 사용자 데이터 0)
+- `npm run release-guard` → PASS · 「v282 이후 바뀐 APP_SHELL 파일 없음」 = **앱 런타임 파일 변경 0**
+- `node scripts/closeout/regression-harness.js run` → **기준선 완전 동일**
+  `Risk score=45 vol=14.83527456 VaR=-1.075213608 CVaR=-1.211565192 MDD=-2.662509179`
+  `corr=0.9022471287 beta=0.931428547` · `MC errors=[]` ·
+  `Master EM=58 Index=11 resolution=58 tickerMaster=16724`
+- `node scripts/closeout/ledger.js` → PASS · OPEN 0 · PM 결정 필요 0
+- `git diff --check` → 공백 오류 0 · 줄바꿈 CRLF 유지(scripts 300/0 · test 250/0 · SoT 6734/0)
+- **전체 E2E 미실행** — 변경 3개 모두 앱 런타임 파일이 아니다(워크플로 스크립트 · 그 전용 테스트 ·
+  문서). Release Guard가 APP_SHELL 무변경을 확인했고 version marker도 바꾸지 않았다.
+
+### 별도 커밋 — v282 flaky 테스트 수정 (`afe8332`)
+
+**A안과 무관한 v282 기존 결함이며, PM 지시에 따라 반드시 분리된 커밋으로 처리했다.**
+
+- 대상: `test/core-stocks-live.test.js:161` 「stale CASE 3」
+- 원인: `setRefreshedAgo(10 * MIN)`이 `lastRefreshAt = Date.now() - 600000`을 쓰고
+  `js/02 isCoreQuoteStale`이 `(Date.now() - fetchedAtMs) > 600000`으로 `Date.now()`를 다시 읽는다.
+  두 호출 사이에 1ms만 흘러도 `600001 > 600000` → stale(`null`). **「정확히 10분」은 실제 시계로
+  만들 수 없는 단정이었다.**
+- 실측 재현율(수정 전): 단독 20회 중 1회 FAIL · 전체 Unit 7회 중 2회 FAIL(약 29%)
+- 수정: `setRefreshedAgo(10 * MIN)` → `setRefreshedAgo(10 * MIN - 2000)` ·
+  테스트명에 「(10분 이내는 정상)」 추가 · 주석을 실제 검증 의미로 교체.
+  **`js/02` 런타임 코드는 수정하지 않았다** — 정책(`>` 비교로 10분 초과만 stale)은 그대로다.
+  「10분 초과 = stale」 단정 2건(보유 종목 · 지수)은 유지.
+- 검증(수정 후): 단독 **30회 전부 PASS** · 전체 Unit **5회 연속 1131/1131 PASS** ·
+  ESLint 0 · Data Guard PASS · 다른 간헐 실패 추가 발견 0
+
+### 다음 세션이 알아야 할 것 — 순서가 중요하다
+
+1. **Diff Gate는 저장소의 `scripts/`를 체크아웃해 돌기 때문에, A안을 push하기 전에
+   `workflow_dispatch`를 돌리면 예전 로직이 그대로 돌아 다시 STOP한다.**
+   반드시 **push → 재실행** 순서다. (이번 세션은 push 완료 → 재실행으로 진행했다.)
+2. 재실행 결과가 `APPLY`면 `data/ticker-master.json`이 교체되고 bot 커밋이 origin/main에 생긴다.
+   그 뒤 로컬에서 작업할 때는 `git pull --ff-only`가 먼저다. 건수는 약 16,823으로 **예상**되지만
+   **목표값이 아니다** — 실제 값을 그대로 받는다.
+3. 재실행이 또 STOP이면 **강제 통과 · 수동 데이터 수정 · 임계값 조정 금지**다.
+   감사 기록(`docs/closeout/ticker-master-audit.json`)의 `triggered`를 그대로 PM에게 보고한다.
+4. 사용자에게 종목 마스터가 닿는 경로: jsDelivr `@main` + `LS_TICKER_MASTER_CACHE` ·
+   `TICKER_MASTER_REFRESH_DAYS = 20`. 즉 교체 후에도 클라이언트 반영은 최대 20일 걸린다
+   (§48-1 Rollback 항목에 적힌 기존 제약 그대로 · 캐시 강제 무효화 기능은 만들지 않기로 확정됨).
+
+### 같이 확인한 다른 자동 갱신 (2026-11-30 · READ-ONLY)
+
+- **H.10 환율** (`update-fx-h10.yml` · cron `0 0 * * 2`) — **정상**. 주간 실행되고 있다.
+- **CMA** (`cma-update-check.yml` · cron `0 1 3 * *`) — **정상 동작**이나 결과는 검토 대기 상태다
+  (auto-ACTIVE 금지 정책 그대로 · 2026Q3 활성화 여부는 여전히 미결).
+- **종목 마스터** — 위에서 다룬 중단 건.
+
+---
 ## 🏁 v282 FINAL RELEASE — 핵심종목 실시간 정확성 4건 (2026-10-08 · **가장 최신** · **출시 완료**)
 
 > **Production: v282** · **상태: RELEASED** — Production 배포 · smoke 검증까지 완료했다.
