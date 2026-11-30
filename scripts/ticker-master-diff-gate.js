@@ -89,6 +89,8 @@ function loadCoreTickers() {
 function computeDiff(current, next, app, coreTickers) {
   const added = [], removed = [], exchangeChanged = [], nameChanged = [];
   const domesticExchangeMoves = [], fundJudgementFlips = [], coreImpacts = [];
+  // [A안] Benchmark 키가 실제로 바뀌는 거래소 이동만 모은다 - EXCHANGE_COUNT가 이것을 센다.
+  const benchmarkAffectingExchangeMoves = [];
 
   next.byKey.forEach((n, key) => { if (!current.byKey.has(key)) added.push(key); });
 
@@ -102,8 +104,20 @@ function computeDiff(current, next, app, coreTickers) {
       // 국내 두 시장 사이의 이동은 Benchmark 키 자체가 바뀐다(KOSPI ↔ KOSDAQ).
       const before = app.benchmarkByExchange[c.exchange] || null;
       const after = app.benchmarkByExchange[n.exchange] || null;
-      if (before !== after && (DOMESTIC_EXCHANGES.includes(c.exchange) || DOMESTIC_EXCHANGES.includes(n.exchange))) {
-        domesticExchangeMoves.push(`${move} (Benchmark ${before || 'UNRESOLVED'}→${after || 'UNRESOLVED'})`);
+      /* [PM 결정 2026-11-30 · A안] EXCHANGE_COUNT가 세는 대상을 **Benchmark 키가 실제로 바뀌는
+       * 이동**으로 좁힌다. 아래 DOMESTIC_EXCHANGES 선언부 주석이 이미 "미국 거래소 간 이동은
+       * 어차피 UNRESOLVED라 계산에 영향이 없다 - 세어서 기록만 한다"고 적어 두었는데, 임계값은
+       * 전체 건수(exchangeChangedCount)를 쓰고 있어 그 설명과 어긋났다. 그래서 Risk 계산에 전혀
+       * 영향이 없는 미국 거래소 간 이동(NASDAQ ↔ NYSE ↔ AMEX)만으로 STOP이 반복됐고,
+       * 기준 파일이 교체되지 않아 다음 달 누적 diff가 더 커지는 자기고착이 생겼다
+       * (실측: 2026-11-01 13건 STOP → 2026-11-30 재실행 17건 STOP · 두 번 다 국내 이동 0 ·
+       * 핵심 종목 영향 0 · 전부 미국 종목). 전체 건수는 감사 기록과 samples에 그대로 남긴다. */
+      if (before !== after) {
+        const label = `${move} (Benchmark ${before || 'UNRESOLVED'}→${after || 'UNRESOLVED'})`;
+        benchmarkAffectingExchangeMoves.push(label);
+        if (DOMESTIC_EXCHANGES.includes(c.exchange) || DOMESTIC_EXCHANGES.includes(n.exchange)) {
+          domesticExchangeMoves.push(label);
+        }
       }
     }
 
@@ -143,6 +157,8 @@ function computeDiff(current, next, app, coreTickers) {
     addedCount: added.length,
     removedCount: removed.length,
     exchangeChangedCount: exchangeChanged.length,
+    // [A안] 임계값이 보는 수치. 전체 건수(exchangeChangedCount)는 기록용으로 그대로 둔다.
+    benchmarkAffectingExchangeMoveCount: benchmarkAffectingExchangeMoves.length,
     nameChangedCount: nameChanged.length,
     domesticNameChangedCount: domesticNameChanged.length,
     domesticExchangeMoveCount: domesticExchangeMoves.length,
@@ -156,6 +172,8 @@ function computeDiff(current, next, app, coreTickers) {
       removed: removed.slice(0, 20),
       exchangeChanged: exchangeChanged.slice(0, 20),
       nameChanged: nameChanged.slice(0, 20),
+      // [A안] 임계값이 실제로 센 이동. 전체 exchangeChanged와 대조해 사람이 판단할 수 있게 둘 다 남긴다.
+      benchmarkAffectingExchangeMoves,
       domesticExchangeMoves,
       fundJudgementFlips,
       coreImpacts
@@ -168,7 +186,9 @@ function evaluateThresholds(d) {
   const checks = [
     { id: 'ADDED_COUNT', hit: d.addedCount >= THRESHOLDS.addedCount, detail: `신규 ${d.addedCount} >= ${THRESHOLDS.addedCount}` },
     { id: 'REMOVED_COUNT', hit: d.removedCount >= THRESHOLDS.removedCount, detail: `삭제 ${d.removedCount} >= ${THRESHOLDS.removedCount}` },
-    { id: 'EXCHANGE_COUNT', hit: d.exchangeChangedCount >= THRESHOLDS.exchangeChangedCount, detail: `거래소 변경 ${d.exchangeChangedCount} >= ${THRESHOLDS.exchangeChangedCount}` },
+    /* [PM 결정 2026-11-30 · A안] 임계값 숫자(10)는 PM 확정값 그대로이고, **세는 대상만** Benchmark
+     * 키가 실제로 바뀌는 이동으로 좁혔다. detail에 전체 건수를 함께 적어 사람이 둘을 바로 비교할 수 있게 한다. */
+    { id: 'EXCHANGE_COUNT', hit: d.benchmarkAffectingExchangeMoveCount >= THRESHOLDS.exchangeChangedCount, detail: `Benchmark가 바뀌는 거래소 변경 ${d.benchmarkAffectingExchangeMoveCount} >= ${THRESHOLDS.exchangeChangedCount} (전체 거래소 변경 ${d.exchangeChangedCount}건)` },
     { id: 'NAME_COUNT', hit: d.nameChangedCount >= THRESHOLDS.nameChangedCount, detail: `이름 변경 ${d.nameChangedCount} >= ${THRESHOLDS.nameChangedCount}` },
     { id: 'ADDED_PCT', hit: d.addedPct >= THRESHOLDS.addedOrRemovedPct, detail: `신규 ${d.addedPct}% >= ${THRESHOLDS.addedOrRemovedPct}%` },
     { id: 'REMOVED_PCT', hit: d.removedPct >= THRESHOLDS.addedOrRemovedPct, detail: `삭제 ${d.removedPct}% >= ${THRESHOLDS.addedOrRemovedPct}%` },
@@ -235,6 +255,8 @@ function main() {
     diff: {
       added: diff.addedCount, removed: diff.removedCount,
       exchangeChanged: diff.exchangeChangedCount, nameChanged: diff.nameChangedCount,
+      // [A안] 감사 기록에는 전체 건수와 임계값이 센 건수를 **둘 다** 남긴다 - 과거 기록과 비교할 수 있게 한다.
+      benchmarkAffectingExchangeMoves: diff.benchmarkAffectingExchangeMoveCount,
       domesticNameChanged: diff.domesticNameChangedCount,
       domesticExchangeMoves: diff.domesticExchangeMoveCount,
       fundJudgementFlips: diff.fundJudgementFlipCount,
@@ -248,7 +270,7 @@ function main() {
   };
 
   console.log(`[Diff Gate] ${current.count} → ${next.count}건 · 신규 ${diff.addedCount} · 삭제 ${diff.removedCount} · 거래소 ${diff.exchangeChangedCount} · 이름 ${diff.nameChangedCount}`);
-  console.log(`            국내 시장 이동 ${diff.domesticExchangeMoveCount} · 펀드형 판정 변화 ${diff.fundJudgementFlipCount} · 핵심 종목 영향 ${diff.coreImpactCount}`);
+  console.log(`            Benchmark가 바뀌는 거래소 변경 ${diff.benchmarkAffectingExchangeMoveCount}(임계값이 세는 수치) · 국내 시장 이동 ${diff.domesticExchangeMoveCount} · 펀드형 판정 변화 ${diff.fundJudgementFlipCount} · 핵심 종목 영향 ${diff.coreImpactCount}`);
 
   if (verdict.decision === 'APPLY') {
     fs.copyFileSync(nextPath, applyTo);
