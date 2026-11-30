@@ -158,16 +158,19 @@ test('stale CASE 1·2. 4분 전 · 9분 전 데이터는 정상으로 취급한�
   });
 });
 
-test('stale CASE 3. 10분을 넘긴 데이터는 stale로 보고 캐시를 쓰지 않는다', () => {
+test('stale CASE 3. 10분을 넘긴 데이터는 stale로 보고 캐시를 쓰지 않는다(10분 이내는 정상)', () => {
   seed([KRW('d1', '000660.KS', 'ZZ국내주식A', 100)]);
   const candidate = SB.getCoreStockCandidates('domestic')[0];
   setRefreshedAgo(10 * MIN + 1000);
   assert.strictEqual(SB.getCoreStockInfoFromState(candidate), null, '보유 종목 10분 초과 = stale');
   setIndexCache(10 * MIN + 1000);
   assert.strictEqual(SB.getMarketIndexInfoFromState('^KS11'), null, '지수 10분 초과 = stale');
-  // 경계: 정확히 10분은 아직 초과가 아니다(> 비교).
-  setRefreshedAgo(10 * MIN);
-  assert.ok(SB.getCoreStockInfoFromState(candidate), '정확히 10분은 정상');
+  /* 경계 방향: 10분 **이내**면 아직 stale이 아니다(js/02는 > 비교이므로 10분 이하가 정상).
+   * 「정확히 10분」을 실제 시계로 단정하면 setRefreshedAgo의 Date.now()와 isCoreQuoteStale의
+   * Date.now() 사이에 1ms만 흘러도 600001 > 600000이 되어 간헐 실패한다(실측 단독 20회 중 1회 ·
+   * 전체 Unit 7회 중 2회). 런타임 정책은 그대로 두고, 경계 민감도만 2초 여유로 제거한다. */
+  setRefreshedAgo(10 * MIN - 2000);
+  assert.ok(SB.getCoreStockInfoFromState(candidate), '10분 이내(10분 - 2초)는 정상');
 });
 
 test('stale CASE 4·5. 조회 실패로 남은 이전 캐시는 10분 이내면 쓰고, 넘기면 쓰지 않는다', () => {
