@@ -597,6 +597,188 @@
         "coreImpacts": []
       },
       "applied": false
+    },
+    {
+      "auditId": "TMG-20261130T120008Z-008f33",
+      "ranAt": "2026-11-30T12:00:08.323Z",
+      "runUrl": "https://github.com/key4125-netizen/jasan/actions/runs/46414358348",
+      "current": {
+        "generatedAt": "2026-10-01T05:25:52.193Z",
+        "count": 16724
+      },
+      "next": {
+        "generatedAt": "2026-11-30T12:00:08.101Z",
+        "count": 16823
+      },
+      "coreTickerCount": 58,
+      "thresholds": {
+        "addedCount": 1000,
+        "removedCount": 500,
+        "exchangeChangedCount": 10,
+        "nameChangedCount": 1000,
+        "addedOrRemovedPct": 5,
+        "nameChangedPct": 10
+      },
+      "diff": {
+        "added": 337,
+        "removed": 238,
+        "exchangeChanged": 17,
+        "nameChanged": 278,
+        "domesticNameChanged": 15,
+        "domesticExchangeMoves": 0,
+        "fundJudgementFlips": 0,
+        "coreImpacts": 0,
+        "addedPct": 2.0151,
+        "removedPct": 1.4231,
+        "nameChangedPct": 1.6623
+      },
+      "thresholdResults": [
+        {
+          "id": "ADDED_COUNT",
+          "hit": false,
+          "detail": "신규 337 >= 1000"
+        },
+        {
+          "id": "REMOVED_COUNT",
+          "hit": false,
+          "detail": "삭제 238 >= 500"
+        },
+        {
+          "id": "EXCHANGE_COUNT",
+          "hit": true,
+          "detail": "거래소 변경 17 >= 10"
+        },
+        {
+          "id": "NAME_COUNT",
+          "hit": false,
+          "detail": "이름 변경 278 >= 1000"
+        },
+        {
+          "id": "ADDED_PCT",
+          "hit": false,
+          "detail": "신규 2.0151% >= 5%"
+        },
+        {
+          "id": "REMOVED_PCT",
+          "hit": false,
+          "detail": "삭제 1.4231% >= 5%"
+        },
+        {
+          "id": "NAME_PCT",
+          "hit": false,
+          "detail": "이름 변경 1.6623% >= 10%"
+        },
+        {
+          "id": "DOMESTIC_EXCHANGE_MOVE",
+          "hit": false,
+          "detail": "국내 시장 이동 0건(1건이라도 STOP)"
+        },
+        {
+          "id": "CORE_IMPACT",
+          "hit": false,
+          "detail": "핵심 종목 영향 0건(1건이라도 STOP)"
+        },
+        {
+          "id": "FUND_JUDGEMENT_FLIP",
+          "hit": false,
+          "detail": "펀드형 판정 변화 0건(1건이라도 STOP)"
+        }
+      ],
+      "decision": "STOP",
+      "triggered": [
+        "EXCHANGE_COUNT"
+      ],
+      "samples": {
+        "added": [
+          "0236J0.KS",
+          "0241D0.KS",
+          "0243M0.KS",
+          "0246X0.KS",
+          "0247S0.KS",
+          "0252P0.KS",
+          "0252V0.KS",
+          "0254C0.KS",
+          "0254H0.KS",
+          "0254S0.KS",
+          "0254W0.KS",
+          "0255D0.KS",
+          "0255E0.KS",
+          "0255G0.KS",
+          "0256C0.KS",
+          "0256E0.KS",
+          "0258B0.KS",
+          "0258N0.KS",
+          "0259R0.KS",
+          "0260F0.KS"
+        ],
+        "removed": [
+          "002785.KS",
+          "002787.KS",
+          "0040S0.KS",
+          "004415.KS",
+          "005030.KS",
+          "005110.KS",
+          "011155.KS",
+          "244660.KS",
+          "261920.KS",
+          "280320.KS",
+          "321410.KS",
+          "417310.KS",
+          "454180.KS",
+          "464240.KS",
+          "465620.KS",
+          "488200.KS",
+          "488210.KS",
+          "028080.KQ",
+          "032685.KQ",
+          "084180.KQ"
+        ],
+        "exchangeChanged": [
+          "CECO NASDAQ→AMEX",
+          "IBOC NASDAQ→AMEX",
+          "TCBI NASDAQ→AMEX",
+          "CFR NYSE→AMEX",
+          "CFR/B NYSE→AMEX",
+          "DDS NYSE→AMEX",
+          "DDT NYSE→AMEX",
+          "ET NYSE→AMEX",
+          "ET/I NYSE→AMEX",
+          "GM NYSE→NASDAQ",
+          "HLT NYSE→NASDAQ",
+          "LUMN NYSE→NASDAQ",
+          "NXDR NYSE→NASDAQ",
+          "OBK NYSE→AMEX",
+          "SUN NYSE→AMEX",
+          "SUNC NYSE→AMEX",
+          "USAC NYSE→AMEX"
+        ],
+        "nameChanged": [
+          "000040.KS \"KR모터스\"→\"다이나맥\"",
+          "000640.KS \"동아쏘시오홀딩스\"→\"동아제약\"",
+          "001080.KS \"만호제강\"→\"MH머트리얼즈\"",
+          "078130.KQ \"국일제지\"→\"에스엠국일\"",
+          "091340.KQ \"S&K폴리텍\"→\"S&K글로벌\"",
+          "134580.KQ \"탑코미디어\"→\"엔키AX\"",
+          "148250.KQ \"알엔투테크놀로지\"→\"스퀘어텍\"",
+          "200350.KQ \"아티스트스튜디오\"→\"스튜디오쏠쏠\"",
+          "205500.KQ \"넥써쓰\"→\"원\"",
+          "206400.KQ \"베노티앤알\"→\"아인스팩씨엔에스\"",
+          "210120.KQ \"캔버스엔\"→\"빅텐츠\"",
+          "223310.KQ \"사토시홀딩스\"→\"한국첨단솔루션\"",
+          "304840.KQ \"피플바이오\"→\"타임X AI\"",
+          "309930.KQ \"조이웍스앤코\"→\"온길 넥스트\"",
+          "457600.KQ \"벡트\"→\"벡트로보틱스\"",
+          "ACCV \"ACCELEVATION HOLDINGS CORPORATION\"→\"액셀러베이션 홀딩스\"",
+          "ACONW \"애클래리언 콜 워런트(2027-04-21)\"→\"애클래리언 콜 워런트(2027-04-21)\"",
+          "AFNXU \"AFTERNEXT ACQUISITION I CORP. UNITS 1 CL A 1 WT & 1 RT\"→\"애프터넥스트 애퀴지션 I 유닛\"",
+          "AGNT \"EXP 월드 홀딩스\"→\"AGNT\"",
+          "AMCI \"AMC ROBOTICS CORP\"→\"AMC ROBOTICS CORPORATION\""
+        ],
+        "domesticExchangeMoves": [],
+        "fundJudgementFlips": [],
+        "coreImpacts": []
+      },
+      "applied": false
     }
   ]
 }
