@@ -961,6 +961,132 @@
         "coreImpacts": []
       },
       "applied": true
+    },
+    {
+      "auditId": "TMG-20261201T153527Z-6bc89b",
+      "ranAt": "2026-12-01T15:35:27.382Z",
+      "runUrl": "https://github.com/key4125-netizen/jasan/actions/runs/46680833404",
+      "current": {
+        "generatedAt": "2026-11-30T13:16:11.978Z",
+        "count": 16823
+      },
+      "next": {
+        "generatedAt": "2026-12-01T15:35:27.186Z",
+        "count": 16833
+      },
+      "coreTickerCount": 58,
+      "thresholds": {
+        "addedCount": 1000,
+        "removedCount": 500,
+        "exchangeChangedCount": 10,
+        "nameChangedCount": 1000,
+        "addedOrRemovedPct": 5,
+        "nameChangedPct": 10
+      },
+      "diff": {
+        "added": 10,
+        "removed": 0,
+        "exchangeChanged": 0,
+        "nameChanged": 13,
+        "benchmarkAffectingExchangeMoves": 0,
+        "domesticNameChanged": 0,
+        "domesticExchangeMoves": 0,
+        "fundJudgementFlips": 0,
+        "coreImpacts": 0,
+        "addedPct": 0.0594,
+        "removedPct": 0,
+        "nameChangedPct": 0.0773
+      },
+      "thresholdResults": [
+        {
+          "id": "ADDED_COUNT",
+          "hit": false,
+          "detail": "신규 10 >= 1000"
+        },
+        {
+          "id": "REMOVED_COUNT",
+          "hit": false,
+          "detail": "삭제 0 >= 500"
+        },
+        {
+          "id": "EXCHANGE_COUNT",
+          "hit": false,
+          "detail": "Benchmark가 바뀌는 거래소 변경 0 >= 10 (전체 거래소 변경 0건)"
+        },
+        {
+          "id": "NAME_COUNT",
+          "hit": false,
+          "detail": "이름 변경 13 >= 1000"
+        },
+        {
+          "id": "ADDED_PCT",
+          "hit": false,
+          "detail": "신규 0.0594% >= 5%"
+        },
+        {
+          "id": "REMOVED_PCT",
+          "hit": false,
+          "detail": "삭제 0% >= 5%"
+        },
+        {
+          "id": "NAME_PCT",
+          "hit": false,
+          "detail": "이름 변경 0.0773% >= 10%"
+        },
+        {
+          "id": "DOMESTIC_EXCHANGE_MOVE",
+          "hit": false,
+          "detail": "국내 시장 이동 0건(1건이라도 STOP)"
+        },
+        {
+          "id": "CORE_IMPACT",
+          "hit": false,
+          "detail": "핵심 종목 영향 0건(1건이라도 STOP)"
+        },
+        {
+          "id": "FUND_JUDGEMENT_FLIP",
+          "hit": false,
+          "detail": "펀드형 판정 변화 0건(1건이라도 STOP)"
+        }
+      ],
+      "decision": "APPLY",
+      "triggered": [],
+      "samples": {
+        "added": [
+          "0273G0.KS",
+          "0273T0.KS",
+          "0279G0.KS",
+          "CPQL",
+          "DINK",
+          "DRFT",
+          "GSEF",
+          "GSGF",
+          "GSVF",
+          "GSXF"
+        ],
+        "removed": [],
+        "exchangeChanged": [],
+        "nameChanged": [
+          "AVZO \"AVENZO THERAPEUTICS INC\"→\"아벤조 테라퓨틱스\"",
+          "BFLR \"BLUEFLARE INC\"→\"블루플레어\"",
+          "CLYD \"CLYWEDOG THERAPEUTICS HOLDINGS INC\"→\"클리웨독 테라퓨틱스 홀딩스\"",
+          "CZZL \"CIZZLE BRANDS CORPORATION\"→\"시즐 브랜즈\"",
+          "EVRL \"EVERLI GLOBAL HOLDINGS INC\"→\"에벌리 글로벌 홀딩스\"",
+          "OBMT \"OPPORTUNITY BANCORP INC\"→\"오퍼튜니티 뱅코프\"",
+          "PIIIW \"P3 헬스 파트너스 콜 워런트(2026-11-19)\"→\"P3 헬스 파트너스 콜 워런트(2026-11-19)\"",
+          "RMTX \"REMIX THERAPEUTICS INC\"→\"리믹스 테라퓨틱스\"",
+          "VESI \"VESICOR THERAPEUTICS HOLDINGS INC\"→\"베시코어 테라퓨틱스 홀딩스\"",
+          "NCA \"NUVEEN CALIFORNIA MUNICIPAL VALUE\"→\"NUVEEN CALIFORNIA MUNICIPAL VALUE\"",
+          "NNY \"NUVEEN NEW YORK MUNICIPAL VALUE\"→\"NUVEEN NEW YORK MUNICIPAL VALUE\"",
+          "QSPC \"QUANTUM SPACE INC\"→\"퀀텀 스페이스\"",
+          "FLQL \"FRANKLIN LIBERTYQ US EQUITY\"→\"FRANKLIN LIBERTYQ US EQUITY\""
+        ],
+        "benchmarkAffectingExchangeMoves": [],
+        "domesticExchangeMoves": [],
+        "fundJudgementFlips": [],
+        "coreImpacts": []
+      },
+      "applied": true
     }
   ]
 }
