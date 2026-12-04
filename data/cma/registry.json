@@ -35,8 +35,8 @@
       "returnDefinitionEvidence": "원문 열 이름은 \"10-year Expected Return p.a.\"뿐이며 기하(복리) · 산술 구분을 적지 않았다(2025 Q4 · 2026 Q1 · 2026 Q2 원문 확인). 앱이 임의로 해석하지 않는다.",
       "volatilityDefinition": "10-year Expected Volatility p.a. (원문 표기 - 연율 표준편차)",
       "active": true,
-      "lastCheckedAt": "2026-11-03T07:43:40.821Z",
-      "lastSuccessfulFetchAt": "2026-11-03T07:43:40.821Z",
+      "lastCheckedAt": "2026-12-04T01:51:45.678Z",
+      "lastSuccessfulFetchAt": "2026-12-04T01:51:45.678Z",
       "lastDatasetVersion": "AGI-2026.3"
     },
     {
@@ -81,8 +81,8 @@
         }
       },
       "active": true,
-      "lastCheckedAt": "2026-11-03T07:43:40.821Z",
-      "lastSuccessfulFetchAt": "2026-11-03T07:43:40.821Z",
+      "lastCheckedAt": "2026-12-04T01:51:45.678Z",
+      "lastSuccessfulFetchAt": "2026-12-04T01:51:45.678Z",
       "lastDatasetVersion": "JPM-KRW-2026.1"
     },
     {
@@ -97,7 +97,7 @@
       "checkFrequency": "MONTHLY",
       "checkFrequencyDays": 25,
       "active": true,
-      "lastCheckedAt": "2026-11-03T07:43:40.821Z",
+      "lastCheckedAt": "2026-12-04T01:51:45.678Z",
       "lastSuccessfulFetchAt": "2026-09-16T15:08:01.786Z",
       "lastDatasetVersion": null
     },
